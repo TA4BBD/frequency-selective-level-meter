@@ -14,7 +14,7 @@ The instrument evaluates whether an incoming sinusoidal signal falls inside a `3
 
 > **[Launch Live Interactive Schematic & 5-Step LED Simulator](https://ta4bbd.github.io/frequency-selective-level-meter/hardware/schematic.html)**
 
-![Hardware Overview](media/enclosure_overview.jpg)
+![Hardware Overview](media/hardware.jpg)
 *Completed Frequency-Selective Level Meter mounted inside its support-free 3D-printed test and transport enclosure.*
 
 ---
