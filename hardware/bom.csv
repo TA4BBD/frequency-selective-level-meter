@@ -1,0 +1,24 @@
+Category,Designator,Component,Value/Spec,Quantity,Notes
+IC,U1-U4,uA741 Op-Amp,DIP-8,4,Unity-gain 2nd-order Sallen-Key active filters
+IC,U5,LM339 Quad Comparator,DIP-14,1,Open-collector drivers for FREQ LOW and LEVEL 1-3
+IC,U6,LM393 Dual Comparator,DIP-8,1,Open-collector driver for FREQ HIGH (U6B tied off)
+Socket,J_IC1-4/6,DIP-8 IC Socket,8-pin,5,For U1-U4 and U6
+Socket,J_IC5,DIP-14 IC Socket,14-pin,1,For U5 (LM339)
+Resistor,R1-R8,Carbon Film Resistor,5.1 kOhm (1/4W 5%),8,Sallen-Key active filter network (312 Hz / 3.12 kHz)
+Resistor,R9-R11,Carbon Film Resistor,100 kOhm (1/4W 5%),3,Peak detector discharge (tau = 100 ms)
+Resistor,R12,Carbon Film Resistor,8.2 kOhm (1/4W 5%),1,Threshold ladder top resistor
+Resistor,R13,Carbon Film Resistor,2.2 kOhm (1/4W 5%),1,Threshold ladder (T3-T2)
+Resistor,R14,Carbon Film Resistor,1.8 kOhm (1/4W 5%),1,Threshold ladder (T2-T1)
+Resistor,R15-R20,Carbon Film Resistor,1.0 kOhm (1/4W 5%),6,Threshold ladder bottom (R15) + LED current limit (R16-R20)
+Capacitor,C1-C4/C12-C14,Ceramic / Film Capacitor,100 nF,7,Low-frequency filters (C1-C4) + power decoupling (C12-C14)
+Capacitor,C5-C8,Ceramic / Film Capacitor,10 nF,4,High-frequency filters (3.12 kHz)
+Capacitor,C9-C11,Electrolytic Capacitor,1 uF (>=25V),3,Peak detector hold (+ lead toward diode cathode)
+Diode,D1-D3,1N4148 Signal Diode,DO-35,3,Peak detector rectifiers (Vf ~0.6 V)
+LED,LED1/LED5,5 mm LED,Red,2,FREQ LOW and FREQ HIGH out-of-band alerts
+LED,LED2/LED3,5 mm LED,Green,2,LEVEL 1 and LEVEL 2 in-band indicators
+LED,LED4,5 mm LED,Yellow,1,LEVEL 3 high-amplitude indicator
+Connector,J1,Screw Terminal Block,3-pin (5 mm pitch),1,Power input (+12V / GND / -12V)
+Connector,J2,Screw Terminal Block,2-pin (5 mm pitch),1,Signal input (Vin / GND)
+Connector,J3,Male Pin Header,1x10 (2.54 mm),1,Labeled diagnostic header (TP1-TP9 and GND)
+PCB,PCB1,Perforated Pertinax Board,150 x 100 mm (2.54 mm),1,Hand-soldered circuit assembly
+Mechanical,ENC1,3D-Printed Enclosure,PLA/PETG (STL),1,Support-free DFM lab test and transport housing
