@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Frequency-Selective Analog Level Meter (312 Hz – 3.12 kHz) — Interactive Schematic</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Default: Dark KiCad Engineering Blueprint Theme */
+    :root {
+      --bg-canvas: #0b1120;
+      --grid-minor: rgba(148, 163, 184, 0.055);
+      --grid-major: rgba(148, 163, 184, 0.13);
+      --sheet-border: #334155;
+      --block-bg: rgba(15, 23, 42, 0.78);
+      --block-stroke: #475569;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --comp-stroke: #e2e8f0;
+      --comp-fill: #1e293b;
+      --opamp-fill: #271f17;
+      --opamp-stroke: #f87171;
+      --cmp-fill: #172554;
+      --cmp-stroke: #60a5fa;
+      --pin-text: #fca5a5;
+      --val-text: #38bdf8;
+      --ref-text: #f1f5f9;
+      --wire-sig: #4ade80;
+      --wire-vpos: #f87171;
+      --wire-vneg: #60a5fa;
+      --wire-gnd: #94a3b8;
+      --wire-vdb: #fbbf24;
+      --wire-thr: #c084fc;
+      --tp-color: #38bdf8;
+    }
+
+    /* Light Paper / README Theme */
+    body.light-cad {
+      --bg-canvas: #faf9f5;
+      --grid-minor: rgba(15, 23, 42, 0.045);
+      --grid-major: rgba(15, 23, 42, 0.095);
+      --sheet-border: #334155;
+      --block-bg: rgba(255, 255, 255, 0.86);
+      --block-stroke: #94a3b8;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --comp-stroke: #1e293b;
+      --comp-fill: #ffffff;
+      --opamp-fill: #fffbeb;
+      --opamp-stroke: #991b1b;
+      --cmp-fill: #eff6ff;
+      --cmp-stroke: #1d4ed8;
+      --pin-text: #b91c1c;
+      --val-text: #0369a1;
+      --ref-text: #0f172a;
+      --wire-sig: #15803d;
+      --wire-vpos: #dc2626;
+      --wire-vneg: #2563eb;
+      --wire-gnd: #334155;
+      --wire-vdb: #d97706;
+      --wire-thr: #7c3aed;
+      --tp-color: #0284c7;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      overflow: hidden;
+      background: var(--bg-canvas);
+      color: var(--text-main);
+      user-select: none;
+    }
+    .font-mono-cad { font-family: 'JetBrains Mono', monospace; }
+
+    #viewport {
+      width: 100vw;
+      height: calc(100vh - 196px);
+      overflow: hidden;
+      position: relative;
+      cursor: grab;
+      background-color: var(--bg-canvas);
+      background-image:
+        linear-gradient(to right, var(--grid-minor) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px),
+        linear-gradient(to right, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px);
+      background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+    }
+    #viewport:active { cursor: grabbing; }
+
+    svg#schematic {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .comp-item {
+      cursor: pointer;
+      transition: opacity 0.18s ease, filter 0.18s ease;
+    }
+    .comp-item:hover {
+      filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.7));
+    }
+    .comp-item.selected {
+      filter: drop-shadow(0 0 9px rgba(251, 146, 60, 0.95));
+    }
+
+    /* Net Highlight Filtering */
+    svg.net-filter-active .net-el {
+      opacity: 0.12;
+      transition: opacity 0.2s ease;
+    }
+    svg.net-filter-active .comp-item {
+      opacity: 0.28;
+      transition: opacity 0.2s ease;
+    }
+    svg.net-filter-active .net-el.net-highlight {
+      opacity: 1 !important;
+      filter: drop-shadow(0 0 5px currentColor);
+    }
+    svg.net-filter-active .net-el.net-highlight path,
+    svg.net-filter-active .net-el.net-highlight line,
+    svg.net-filter-active .net-el.net-highlight polyline {
+      stroke-width: 3.6px !important;
+    }
+
+    .btn-pill { transition: all 0.15s ease; }
+    .btn-pill.active {
+      box-shadow: 0 0 0 2px #38bdf8;
+      font-weight: 700;
+    }
+    .sim-btn.active {
+      box-shadow: 0 0 0 2px #34d399;
+      background-color: #065f46 !important;
+      color: #ffffff !important;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP KICAD-STYLE TOOLBAR -->
+  <header id="topbar" class="w-full bg-slate-950 text-slate-100 border-b border-slate-800 px-3 py-2 flex flex-col gap-1.5 shadow-lg z-20 relative">
+    <!-- Row 1: Title, Focus Views, Zoom & Export -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-teal-600/90 font-mono-cad font-bold text-xs shadow text-white">LM</span>
+        <div>
+          <h1 class="text-xs sm:text-sm font-bold tracking-tight leading-tight text-white">Frequency-Selective Analog Level Meter (312 Hz – 3.12 kHz)</h1>
+          <p class="text-[10px] text-slate-400 leading-tight">Interactive Vector Schematic • Click any component or TP1–TP9 test point for diagnostics</p>
+        </div>
+      </div>
+
+      <!-- Quick-Focus View Buttons -->
+      <div class="flex flex-wrap items-center gap-1">
+        <button onclick="focusView('all')" class="focus-btn btn-pill active px-2.5 py-1 rounded-md text-xs bg-slate-800 hover:bg-slate-700 text-slate-100" data-focus="all">Full Schematic</button>
+        <button onclick="focusView('filters')" class="focus-btn btn-pill px-2.5 py-1 rounded-md text-xs bg-slate-800 hover:bg-slate-700 text-slate-100" data-focus="filters">Filter Bank (U1–U4)</button>
+        <button onclick="focusView('detectors')" class="focus-btn btn-pill px-2.5 py-1 rounded-md text-xs bg-slate-800 hover:bg-slate-700 text-slate-100" data-focus="detectors">Detectors &amp; Ladder (TP4–TP9)</button>
+        <button onclick="focusView('comparators')" class="focus-btn btn-pill px-2.5 py-1 rounded-md text-xs bg-slate-800 hover:bg-slate-700 text-slate-100" data-focus="comparators">Comparators &amp; LEDs (U5–U6)</button>
+        <button onclick="focusView('pinout')" class="focus-btn btn-pill px-2.5 py-1 rounded-md text-xs bg-slate-800 hover:bg-slate-700 text-slate-100" data-focus="pinout">IC Pinout &amp; J3</button>
+      </div>
+
+      <!-- Zoom, Theme & Export -->
+      <div class="flex flex-wrap items-center gap-1">
+        <button onclick="zoomBy(1.2)" title="Zoom In" class="px-2 py-1 rounded-md text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700">+</button>
+        <button onclick="zoomBy(1/1.2)" title="Zoom Out" class="px-2 py-1 rounded-md text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700">−</button>
+        <button onclick="focusView('all')" title="Reset View" class="px-2 py-1 rounded-md text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700">Reset</button>
+        <button onclick="toggleTheme()" id="btnTheme" class="px-2.5 py-1 rounded-md text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700">Light Paper</button>
+        <button onclick="exportPNG()" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow">Export PNG (README)</button>
+        <button onclick="exportSVG()" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow">Export SVG</button>
+      </div>
+    </div>
+
+    <!-- Row 2: Net Highlight Toggles -->
+    <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-800/80">
+      <span class="text-[11px] font-semibold text-slate-400 mr-1">Highlight Net:</span>
+      <button onclick="highlightNet('all')" class="net-btn btn-pill active px-2.5 py-0.5 rounded text-[11px] bg-slate-700 text-white" data-net="all">All</button>
+      <button onclick="highlightNet('vpos')" class="net-btn btn-pill px-2.5 py-0.5 rounded text-[11px] bg-red-950/90 border border-red-500/60 text-red-200 hover:bg-red-900" data-net="vpos">+12V</button>
+      <button onclick="highlightNet('vneg')" class="net-btn btn-pill px-2.5 py-0.5 rounded text-[11px] bg-blue-950/90 border border-blue-500/60 text-blue-200 hover:bg-blue-900" data-net="vneg">−12V</button>
+      <button onclick="highlightNet('gnd')" class="net-btn btn-pill px-2.5 py-0.5 rounded text-[11px] bg-slate-800 border border-slate-500/60 text-slate-200 hover:bg-slate-700" data-net="gnd">GND</button>
+      <button onclick="highlightNet('vdb')" class="net-btn btn-pill px-2.5 py-0.5 rounded text-[11px] bg-amber-950/90 border border-amber-500/60 text-amber-200 hover:bg-amber-900" data-net="vdb">VdB (TP5)</button>
+      <button onclick="highlightNet('thr')" class="net-btn btn-pill px-2.5 py-0.5 rounded text-[11px] bg-violet-950/90 border border-violet-500/60 text-violet-200 hover:bg-violet-900" data-net="thr">Threshold Ladder (T1–T3)</button>
+      <span id="statusToast" class="ml-3 text-[11px] font-mono-cad text-emerald-400"></span>
+      <span id="zoomBadge" class="ml-auto text-[11px] font-mono-cad text-slate-400">Zoom: 100%</span>
+    </div>
+
+    <!-- Row 3: Interactive 5-Step Functional Test Simulator -->
+    <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-800/80">
+      <span class="text-[11px] font-semibold text-emerald-400 mr-1">5-Step Test Simulator:</span>
+      <button onclick="runSim('off')" class="sim-btn active px-2.5 py-0.5 rounded text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" data-sim="off">Off</button>
+      <button onclick="runSim('s1')" class="sim-btn px-2.5 py-0.5 rounded text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" data-sim="s1">100 Hz / 5 Vpp</button>
+      <button onclick="runSim('s2')" class="sim-btn px-2.5 py-0.5 rounded text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" data-sim="s2">1 kHz / 5 Vpp</button>
+      <button onclick="runSim('s3')" class="sim-btn px-2.5 py-0.5 rounded text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" data-sim="s3">1 kHz / 10 Vpp</button>
+      <button onclick="runSim('s4')" class="sim-btn px-2.5 py-0.5 rounded text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" data-sim="s4">1 kHz / 15 Vpp</button>
+      <button onclick="runSim('s5')" class="sim-btn px-2.5 py-0.5 rounded text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" data-sim="s5">10 kHz / 15 Vpp</button>
+      <div id="simReadout" class="ml-auto px-2.5 py-0.5 rounded bg-slate-900 border border-slate-700 font-mono-cad text-[11px] text-sky-300">
+        Input: OFF | VdL: 0.00 V | VdB: 0.00 V | VdH: 0.00 V | Active LEDs: None
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN SVG SCHEMATIC CANVAS -->
+  <main id="viewport">
+    <svg id="schematic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1500">
+      <defs>
+        <filter id="ledGlowRed" x="-80%" y="-80%" width="260%" height="260%">
+          <feGaussianBlur stdDeviation="7" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <filter id="ledGlowGreen" x="-80%" y="-80%" width="260%" height="260%">
+          <feGaussianBlur stdDeviation="7" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <filter id="ledGlowYellow" x="-80%" y="-80%" width="260%" height="260%">
+          <feGaussianBlur stdDeviation="7" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <g id="world"></g>
+    </svg>
+  </main>
+
+  <!-- BOTTOM INSPECTOR & DIAGNOSTICS BAR -->
+  <footer id="inspector" class="w-full h-[74px] bg-slate-950 text-slate-100 border-t border-slate-800 px-4 py-2 flex items-center justify-between gap-4 z-20 relative">
+    <div class="flex items-center gap-3 min-w-0">
+      <div id="inspBadge" class="shrink-0 px-2.5 py-1.5 rounded-md bg-teal-600/20 border border-teal-500/50 text-teal-300 font-mono-cad text-xs font-bold">
+        INFO
+      </div>
+      <div class="min-w-0">
+        <div id="inspTitle" class="text-xs sm:text-sm font-bold text-white truncate">
+          Click any component, IC, LED, or TP1–TP9 test point on the schematic
+        </div>
+        <div id="inspDetail" class="text-[11px] text-slate-300 truncate">
+          Inspect exact pin connections, Sallen-Key Q = 0.5 transfer behavior, and expected oscilloscope/multimeter readings.
+        </div>
+      </div>
+    </div>
+    <div id="inspMeter" class="hidden lg:flex shrink-0 items-center gap-2 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 font-mono-cad text-[11px] text-emerald-300">
+      Bench Check: ±12V rails | T1=0.91V, T2=2.55V, T3=4.55V
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * Frequency-Selective Analog Level Meter (312 Hz – 3.12 kHz)
+     * Interactive KiCad-style Vector SVG Schematic & 5-Step Functional Simulator
+     */
+    const NS = "http://www.w3.org/2000/svg";
+    const world = document.getElementById("world");
+    const svgEl = document.getElementById("schematic");
+    const viewport = document.getElementById("viewport");
+
+    const FULL_VB = { x: 0, y: 0, w: 2400, h: 1500 };
+    let vb = { ...FULL_VB };
+
+    const NET_COLORS = {
+      vpos: "var(--wire-vpos)",
+      vneg: "var(--wire-vneg)",
+      gnd: "var(--wire-gnd)",
+      vdb: "var(--wire-vdb)",
+      thr: "var(--wire-thr)",
+      sig: "var(--wire-sig)"
+    };
+
+    const ledRefs = {};
+
+    function el(tag, attrs = {}, parent = world) {
+      const node = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v !== undefined && v !== null && v !== "") node.setAttribute(k, v);
+      }
+      if (parent) parent.appendChild(node);
+      return node;
+    }
+
+    function txt(x, y, text, opts = {}, parent = world) {
+      const t = el("text", {
+        x, y,
+        "font-family": opts.mono ? "'JetBrains Mono', monospace" : "'Inter', sans-serif",
+        "font-size": opts.size || 12,
+        "font-weight": opts.weight || "600",
+        fill: opts.fill || "var(--text-main)",
+        "text-anchor": opts.anchor || "start",
+        "dominant-baseline": opts.base || "middle"
+      }, parent);
+      t.textContent = text;
+      return t;
+    }
+
+    function compGroup(info) {
+      const g = el("g", { class: "comp-item" });
+      g.addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.querySelectorAll(".comp-item.selected").forEach(n => n.classList.remove("selected"));
+        g.classList.add("selected");
+        showInspector(info);
+      });
+      return g;
+    }
+
+    function showInspector(info) {
+      document.getElementById("inspBadge").textContent = info.code || "PART";
+      document.getElementById("inspTitle").textContent = info.title;
+      document.getElementById("inspDetail").textContent = info.detail;
+      document.getElementById("inspMeter").textContent = "Diagnostics: " + (info.meter || "—");
+    }
+
+    function wire(pts, net = "sig", opts = {}) {
+      const g = el("g", { class: "net-el", "data-net": net });
+      const d = pts.map((p, i) => (i === 0 ? `M ${p[0]} ${p[1]}` : `L ${p[0]} ${p[1]}`)).join(" ");
+      el("path", {
+        d,
+        fill: "none",
+        stroke: NET_COLORS[net] || NET_COLORS.sig,
+        "stroke-width": opts.width || 2.2,
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-dasharray": opts.dash || ""
+      }, g);
+      return g;
+    }
+
+    function dot(x, y, net = "sig", r = 3.8) {
+      const g = el("g", { class: "net-el", "data-net": net });
+      el("circle", { cx: x, cy: y, r, fill: NET_COLORS[net] || NET_COLORS.sig }, g);
+      return g;
+    }
+
+    function netTag(x, y, text, net = "sig", dir = "right") {
+      const g = el("g", { class: "net-el", "data-net": net });
+      const col = NET_COLORS[net] || NET_COLORS.sig;
+      const w = Math.max(48, text.length * 7.2 + 14);
+      const h = 20;
+      const rx = dir === "right" ? x : x - w;
+      el("rect", {
+        x: rx, y: y - h / 2, width: w, height: h, rx: 4,
+        fill: "var(--comp-fill)", stroke: col, "stroke-width": 1.6
+      }, g);
+      txt(rx + w / 2, y + 0.5, text, { size: 10.5, weight: "700", fill: col, mono: true, anchor: "middle" }, g);
+      return g;
+    }
+
+    function gndSym(x, y) {
+      const g = el("g", { class: "net-el", "data-net": "gnd" });
+      el("line", { x1: x, y1: y, x2: x, y2: y + 10, stroke: "var(--wire-gnd)", "stroke-width": 2 }, g);
+      el("line", { x1: x - 11, y1: y + 10, x2: x + 11, y2: y + 10, stroke: "var(--wire-gnd)", "stroke-width": 2.2 }, g);
+      el("line", { x1: x - 7, y1: y + 15, x2: x + 7, y2: y + 15, stroke: "var(--wire-gnd)", "stroke-width": 1.9 }, g);
+      el("line", { x1: x - 3, y1: y + 20, x2: x + 3, y2: y + 20, stroke: "var(--wire-gnd)", "stroke-width": 1.6 }, g);
+      return g;
+    }
+
+    function pwrSym(x, y, label = "+12V", net = "vpos", down = false) {
+      const g = el("g", { class: "net-el", "data-net": net });
+      const col = NET_COLORS[net];
+      if (!down) {
+        el("line", { x1: x, y1: y, x2: x, y2: y - 12, stroke: col, "stroke-width": 2 }, g);
+        el("polygon", { points: `${x-6},${y-12} ${x+6},${y-12} ${x},${y-20}`, fill: col }, g);
+        txt(x, y - 28, label, { size: 10.5, weight: "700", fill: col, mono: true, anchor: "middle" }, g);
+      } else {
+        el("line", { x1: x, y1: y, x2: x, y2: y + 12, stroke: col, "stroke-width": 2 }, g);
+        el("polygon", { points: `${x-6},${y+12} ${x+6},${y+12} ${x},${y+20}`, fill: col }, g);
+        txt(x, y + 29, label, { size: 10.5, weight: "700", fill: col, mono: true, anchor: "middle" }, g);
+      }
+      return g;
+    }
+
+    function testPoint(x, y, label, sub, info, labelPos = "top") {
+      const g = compGroup(info);
+      el("circle", { cx: x, cy: y, r: 7, fill: "rgba(56, 189, 248, 0.16)", stroke: "var(--tp-color)", "stroke-width": 2 }, g);
+      el("circle", { cx: x, cy: y, r: 3, fill: "var(--tp-color)" }, g);
+      if (labelPos === "top") {
+        txt(x, y - 18, label, { size: 11, weight: "700", fill: "var(--tp-color)", mono: true, anchor: "middle" }, g);
+        if (sub) txt(x, y - 31, sub, { size: 9.5, weight: "600", fill: "var(--text-muted)", mono: true, anchor: "middle" }, g);
+      } else if (labelPos === "right") {
+        txt(x + 12, y - 5, label, { size: 11, weight: "700", fill: "var(--tp-color)", mono: true, anchor: "start" }, g);
+        if (sub) txt(x + 12, y + 8, sub, { size: 9.5, weight: "600", fill: "var(--text-muted)", mono: true, anchor: "start" }, g);
+      } else {
+        txt(x, y + 18, label, { size: 11, weight: "700", fill: "var(--tp-color)", mono: true, anchor: "middle" }, g);
+        if (sub) txt(x, y + 31, sub, { size: 9.5, weight: "600", fill: "var(--text-muted)", mono: true, anchor: "middle" }, g);
+      }
+      return g;
+    }
+
+    function resistorH(x, y, ref, val, info) {
+      const g = compGroup(info);
+      el("line", { x1: x, y1: y, x2: x + 10, y2: y, stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+      el("polyline", {
+        points: `${x+10},${y} ${x+14},${y-7} ${x+20},${y+7} ${x+26},${y-7} ${x+32},${y+7} ${x+38},${y-7} ${x+44},${y+7} ${x+46},${y}`,
+        fill: "none", stroke: "var(--comp-stroke)", "stroke-width": 2, "stroke-linejoin": "round"
+      }, g);
+      el("line", { x1: x + 46, y1: y, x2: x + 56, y2: y, stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+      txt(x + 28, y - 14, ref, { size: 11, weight: "700", fill: "var(--ref-text)", mono: true, anchor: "middle" }, g);
+      txt(x + 28, y + 15, val, { size: 10, weight: "600", fill: "var(--val-text)", mono: true, anchor: "middle" }, g);
+      return g;
+    }
+
+    function resistorV(x, y, ref, val, info, labelSide = "right") {
+      const g = compGroup(info);
+      el("line", { x1: x, y1: y, x2: x, y2: y + 10, stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+      el("polyline", {
+        points: `${x},${y+10} ${x-7},${y+14} ${x+7},${y+20} ${x-7},${y+26} ${x+7},${y+32} ${x-7},${y+38} ${x+7},${y+44} ${x},${y+46}`,
+        fill: "none", stroke: "var(--comp-stroke)", "stroke-width": 2, "stroke-linejoin": "round"
+      }, g);
+      el("line", { x1: x, y1: y + 46, x2: x, y2: y + 56, stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+      const lx = labelSide === "right" ? x + 12 : x - 12;
+      const anc = labelSide === "right" ? "start" : "end";
+      txt(lx, y + 21, ref, { size: 11, weight: "700", fill: "var(--ref-text)", mono: true, anchor: anc }, g);
+      txt(lx, y + 35, val, { size: 10, weight: "600", fill: "var(--val-text)", mono: true, anchor: anc }, g);
+      return g;
+    }
+
+    function capH(x, y, ref, val, info) {
+      const g = compGroup(info);
+      el("line", { x1: x, y1: y, x2: x + 18, y2: y, stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+      el("line", { x1: x + 18, y1: y - 11, x2: x + 18, y2: y + 11, stroke: "var(--comp-stroke)", "stroke-width": 2.4 }, g);
+      el("line", { x1: x + 26, y1: y - 11, x2: x + 26, y2: y + 11, stroke: "var(--comp-stroke)", "stroke-width": 2.4 }, g);
+      el("line", { x1: x + 26, y1: y, x2: x + 44, y2: y, stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+      txt(x + 22, y - 18, ref, { size: 11, weight: "700", fill: "var(--ref-text)", mono: true, anchor: "middle" }, g);
+      txt(x + 22, y + 19, val, { size: 10, weight: "600", fill: "var(--val-text)", mono: true, anchor: "middle" }, g);
+      return g;
+    }
+
+    function capV(x, y, ref, val, info, polar = false, labelSide = "right") {
+      const g = compGroup(info);
+      el("line", { x1: x, y1: y, x2: x, y2: y + 18, stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+      el("line", { x1: x - 11, y1: y + 18, x2: x + 11, y2: y + 18, stroke: "var(--comp-stroke)", "stroke-width": 2.4 }, g);
+      el("line", { x1: x - 11, y1: y + 26, x2: x + 11, y2: y + 26, stroke: "var(--comp-stroke)", "stroke-width": 2.4 }, g);
+      el("line", { x1: x, y1: y + 26, x2: x, y2: y + 44, stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+      if (polar) {
+        txt(x - 12, y + 10, "+", { size: 12, weight: "700", fill: "#ef4444", anchor: "middle" }, g);
+      }
+      const lx = labelSide === "right" ? x + 14 : x - 14;
+      const anc = labelSide === "right" ? "start" : "end";
+      txt(lx, y + 15, ref, { size: 11, weight: "700", fill: "var(--ref-text)", mono: true, anchor: anc }, g);
+      txt(lx, y + 29, val, { size: 10, weight: "600", fill: "var(--val-text)", mono: true, anchor: anc }, g);
+      return g;
+    }
+
+    function diodeH(x, y, ref, val, info) {
+      const g = compGroup(info);
+      el("line", { x1: x, y1: y, x2: x + 14, y2: y, stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+      el("polygon", { points: `${x+14},${y-9} ${x+14},${y+9} ${x+30},${y}`, fill: "var(--comp-fill)", stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+      el("line", { x1: x + 30, y1: y - 10, x2: x + 30, y2: y + 10, stroke: "#ef4444", "stroke-width": 2.8 }, g);
+      el("line", { x1: x + 30, y1: y, x2: x + 44, y2: y, stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+      txt(x + 22, y - 18, ref, { size: 11, weight: "700", fill: "var(--ref-text)", mono: true, anchor: "middle" }, g);
+      txt(x + 22, y + 18, val, { size: 9.5, weight: "600", fill: "var(--val-text)", mono: true, anchor: "middle" }, g);
+      return g;
+    }
+
+    function opamp741(x, y, name, sub, info) {
+      const g = compGroup(info);
+      el("polygon", {
+        points: `${x},${y-34} ${x},${y+34} ${x+76},${y}`,
+        fill: "var(--opamp-fill)", stroke: "var(--opamp-stroke)", "stroke-width": 2.2, "stroke-linejoin": "round"
+      }, g);
+      // Inputs: Pin 3 (+) top, Pin 2 (-) bottom
+      el("line", { x1: x - 14, y1: y - 16, x2: x, y2: y - 16, stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+      el("line", { x1: x - 14, y1: y + 16, x2: x, y2: y + 16, stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+      el("line", { x1: x + 76, y1: y, x2: x + 90, y2: y, stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+
+      // Power pins: Pin 7 (+12V) top, Pin 4 (-12V) bottom
+      el("line", { x1: x + 28, y1: y - 22, x2: x + 28, y2: y - 38, stroke: "var(--wire-vpos)", "stroke-width": 1.8 }, g);
+      el("line", { x1: x + 28, y1: y + 22, x2: x + 28, y2: y + 38, stroke: "var(--wire-vneg)", "stroke-width": 1.8 }, g);
+      txt(x + 34, y - 34, "7 (+12V)", { size: 9, weight: "700", fill: "var(--wire-vpos)", mono: true }, g);
+      txt(x + 34, y + 36, "4 (−12V)", { size: 9, weight: "700", fill: "var(--wire-vneg)", mono: true }, g);
+
+      txt(x + 10, y - 16, "+", { size: 14, weight: "700", fill: "var(--opamp-stroke)", anchor: "middle" }, g);
+      txt(x + 10, y + 16, "−", { size: 14, weight: "700", fill: "var(--opamp-stroke)", anchor: "middle" }, g);
+      txt(x - 6, y - 25, "3", { size: 10.5, weight: "700", fill: "var(--pin-text)", mono: true, anchor: "end" }, g);
+      txt(x - 6, y + 26, "2", { size: 10.5, weight: "700", fill: "var(--pin-text)", mono: true, anchor: "end" }, g);
+      txt(x + 82, y - 11, "6", { size: 10.5, weight: "700", fill: "var(--pin-text)", mono: true, anchor: "start" }, g);
+
+      txt(x + 32, y - 5, name, { size: 11.5, weight: "700", fill: "var(--ref-text)", mono: true, anchor: "middle" }, g);
+      txt(x + 32, y + 10, sub, { size: 9, weight: "600", fill: "var(--text-muted)", anchor: "middle" }, g);
+      return g;
+    }
+
+    function comparator(x, y, name, sub, pMinus, pPlus, pOut, info) {
+      const g = compGroup(info);
+      el("polygon", {
+        points: `${x},${y-30} ${x},${y+30} ${x+70},${y}`,
+        fill: "var(--cmp-fill)", stroke: "var(--cmp-stroke)", "stroke-width": 2.2, "stroke-linejoin": "round"
+      }, g);
+      el("line", { x1: x - 14, y1: y - 14, x2: x, y2: y - 14, stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+      el("line", { x1: x - 14, y1: y + 14, x2: x, y2: y + 14, stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+      el("line", { x1: x + 70, y1: y, x2: x + 86, y2: y, stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+
+      txt(x + 10, y - 14, "−", { size: 14, weight: "700", fill: "var(--cmp-stroke)", anchor: "middle" }, g);
+      txt(x + 10, y + 14, "+", { size: 14, weight: "700", fill: "var(--cmp-stroke)", anchor: "middle" }, g);
+      txt(x - 6, y - 22, pMinus, { size: 10, weight: "700", fill: "var(--pin-text)", mono: true, anchor: "end" }, g);
+      txt(x - 6, y + 23, pPlus, { size: 10, weight: "700", fill: "var(--pin-text)", mono: true, anchor: "end" }, g);
+      txt(x + 76, y - 10, pOut, { size: 10, weight: "700", fill: "var(--pin-text)", mono: true, anchor: "start" }, g);
+
+      txt(x + 28, y - 4, name, { size: 11, weight: "700", fill: "var(--ref-text)", mono: true, anchor: "middle" }, g);
+      txt(x + 28, y + 10, sub, { size: 8.5, weight: "600", fill: "var(--text-muted)", anchor: "middle" }, g);
+      return g;
+    }
+
+    function ledHorizontal(x, y, id, ref, label, colorKey, info) {
+      const palette = {
+        red:    { dim: "#450a0a", stroke: "#ef4444", lit: "#ff3b30", glow: "url(#ledGlowRed)" },
+        green:  { dim: "#052e16", stroke: "#22c55e", lit: "#22c55e", glow: "url(#ledGlowGreen)" },
+        yellow: { dim: "#422006", stroke: "#eab308", lit: "#facc15", glow: "url(#ledGlowYellow)" }
+      }[colorKey];
+
+      const g = compGroup(info);
+      // Cathode (left) connects to comparator output; Anode (right) connects to 1k resistor -> +12V
+      el("line", { x1: x, y1: y, x2: x + 16, y2: y, stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+      el("line", { x1: x + 16, y1: y - 10, x2: x + 16, y2: y + 10, stroke: palette.stroke, "stroke-width": 2.6 }, g);
+      const tri = el("polygon", {
+        points: `${x+34},${y-10} ${x+34},${y+10} ${x+16},${y}`,
+        fill: palette.dim, stroke: palette.stroke, "stroke-width": 2
+      }, g);
+      el("line", { x1: x + 34, y1: y, x2: x + 50, y2: y, stroke: "var(--comp-stroke)", "stroke-width": 2 }, g);
+
+      // Visual LED Indicator Orb above symbol
+      const orb = el("circle", {
+        cx: x + 25, cy: y - 24, r: 9.5,
+        fill: palette.dim, stroke: palette.stroke, "stroke-width": 2
+      }, g);
+
+      txt(x + 25, y + 19, `${ref} • ${label}`, { size: 10, weight: "700", fill: palette.stroke, mono: true, anchor: "middle" }, g);
+      txt(x + 9, y - 9, "K", { size: 8.5, weight: "700", fill: "var(--text-muted)", mono: true, anchor: "middle" }, g);
+      txt(x + 41, y - 9, "A", { size: 8.5, weight: "700", fill: "var(--text-muted)", mono: true, anchor: "middle" }, g);
+
+      ledRefs[id] = { orb, tri, palette };
+      return g;
+    }
+
+    function blockFrame(x, y, w, h, title, badge) {
+      const g = el("g");
+      el("rect", {
+        x, y, width: w, height: h, rx: 10,
+        fill: "var(--block-bg)", stroke: "var(--block-stroke)", "stroke-width": 1.6, "stroke-dasharray": "6 4"
+      }, g);
+      el("rect", {
+        x: x + 12, y: y - 12, width: title.length * 7.4 + 26, height: 24, rx: 5,
+        fill: "#020617", stroke: "#334155", "stroke-width": 1
+      }, g);
+      txt(x + 25, y, title, { size: 11.2, weight: "700", fill: "#f8fafc", mono: true }, g);
+      if (badge) {
+        txt(x + w - 14, y + 18, badge, { size: 10, weight: "600", fill: "var(--text-muted)", anchor: "end" }, g);
+      }
+      return g;
+    }
+
+    // =========================================================================
+    // FULL SCHEMATIC RENDER (2400 x 1500)
+    // =========================================================================
+    el("rect", { x: 16, y: 16, width: 2368, height: 1468, rx: 8, fill: "none", stroke: "var(--sheet-border)", "stroke-width": 2.4 });
+
+    // -------------------------------------------------------------------------
+    // INPUT BLOCK (LEFT) — J2 SIGNAL INPUT
+    // -------------------------------------------------------------------------
+    blockFrame(36, 48, 224, 996, "INPUT (J2)", "High-Z Sine");
+    const j2G = compGroup({
+      code: "J2 (INPUT)",
+      title: "J2 — 2-Pin Signal Input Terminal Block",
+      detail: "Pin 1: Vin (feeds U1 LPF, U2+U3 BPF, and U4 HPF in parallel). Pin 2: GND reference.",
+      meter: "Verify sine amplitude (5–15 Vpp, High-Z) directly across J2 with Ch1 probe"
+    });
+    el("rect", { x: 74, y: 492, width: 92, height: 76, rx: 6, fill: "#14532d", stroke: "#22c55e", "stroke-width": 2 }, j2G);
+    el("circle", { cx: 144, cy: 514, r: 8, fill: "var(--comp-fill)", stroke: "#86efac", "stroke-width": 2 }, j2G);
+    el("circle", { cx: 144, cy: 546, r: 8, fill: "var(--comp-fill)", stroke: "#86efac", "stroke-width": 2 }, j2G);
+    txt(106, 514, "Vin", { size: 11, weight: "700", fill: "#fff", mono: true, anchor: "middle" }, j2G);
+    txt(106, 546, "GND", { size: 11, weight: "700", fill: "#cbd5e1", mono: true, anchor: "middle" }, j2G);
+    txt(120, 478, "J2 INPUT", { size: 11, weight: "700", fill: "var(--ref-text)", mono: true, anchor: "middle" }, j2G);
+
+    wire([[152, 546], [190, 546], [190, 574]], "gnd");
+    gndSym(190, 574);
+
+    // Vin Distribution Bus to all 3 Filter Channels
+    wire([[152, 514], [228, 514]], "sig", { width: 2.6 });
+    dot(228, 514, "sig");
+    wire([[228, 194], [228, 854]], "sig", { width: 2.6 });
+    wire([[228, 194], [344, 194]], "sig");
+    wire([[228, 514], [344, 514]], "sig");
+    wire([[228, 854], [344, 854]], "sig");
+
+    // -------------------------------------------------------------------------
+    // STAGE 1 — 4x UNITY-GAIN 2ND-ORDER SALLEN-KEY ACTIVE FILTERS (U1–U4)
+    // -------------------------------------------------------------------------
+    blockFrame(284, 48, 902, 996, "STAGE 1 — 4× UNITY-GAIN SALLEN-KEY ACTIVE FILTERS (U1–U4: µA741)", "Q = 0.5 • −40 dB/dec • R1–R8 = 5.1 kΩ");
+
+    // --- U1: LOW-PASS FILTER (fL ≈ 312 Hz, -3 dB @ 201 Hz) ---
+    const yU1 = 210;
+    txt(312, 96, "LOW-PASS CHANNEL (U1) — fL ≈ 312 Hz (−6 dB) | True −3 dB @ 201 Hz", { size: 12, weight: "700", fill: "var(--wire-vpos)" });
+    resistorH(344, yU1 - 16, "R1", "5.1 kΩ", {
+      code: "R1", title: "R1 (5.1 kΩ) U1 LPF Input Resistor",
+      detail: "Connects Vin to the R1–R2–C1 feedback node.",
+      meter: "5.1 kΩ ±5% (powered off)"
+    });
+    wire([[400, yU1 - 16], [446, yU1 - 16]], "sig");
+    dot(422, yU1 - 16, "sig");
+    resistorH(446, yU1 - 16, "R2", "5.1 kΩ", {
+      code: "R2", title: "R2 (5.1 kΩ) U1 LPF Series Resistor",
+      detail: "Connects R1–C1 node to U1 Pin 3 (IN+) and shunt capacitor C2.",
+      meter: "5.1 kΩ ±5%"
+    });
+    wire([[502, yU1 - 16], [596, yU1 - 16]], "sig");
+    dot(548, yU1 - 16, "sig");
+
+    // C2 (100nF) to GND
+    wire([[548, yU1 - 16], [548, yU1 + 8]], "sig");
+    capV(548, yU1 + 8, "C2", "100 nF", {
+      code: "C2", title: "C2 (100 nF) U1 LPF Shunt Capacitor",
+      detail: "Connects U1 Pin 3 (IN+) to GND.",
+      meter: "No DC short to GND"
+    }, false, "left");
+    gndSym(548, yU1 + 52);
+
+    // C1 (100nF) Feedback from R1-R2 node to U1 Pin 6
+    wire([[422, yU1 - 16], [422, yU1 - 80], [566, yU1 - 80]], "sig");
+    capH(566, yU1 - 80, "C1", "100 nF", {
+      code: "C1", title: "C1 (100 nF) U1 LPF Bootstrap Feedback Capacitor",
+      detail: "Connects R1–R2 node directly to U1 Pin 6 (OUT).",
+      meter: "Open circuit on DC"
+    });
+    wire([[610, yU1 - 80], [728, yU1 - 80], [728, yU1]], "sig");
+
+    opamp741(610, yU1, "U1", "µA741 LPF", {
+      code: "U1 (µA741)", title: "U1 — 2nd-Order Unity-Gain Sallen-Key LPF (fL ≈ 312 Hz)",
+      detail: "Pin 3=IN+, Pin 2 tied to Pin 6 (unity-gain follower), Pin 7=+12V, Pin 4=−12V. Output drives TP1 (V_LOW) and D1.",
+      meter: "At 100 Hz: gain ≈ 0.91 (−0.8 dB) | At 312 Hz: gain = 0.50 (−6 dB)"
+    });
+    // Unity-gain feedback Pin 6 -> Pin 2
+    wire([[596, yU1 + 16], [580, yU1 + 16], [580, yU1 + 66], [728, yU1 + 66], [728, yU1]], "sig");
+    dot(728, yU1, "sig");
+    wire([[700, yU1], [1132, yU1]], "sig");
+    testPoint(1132, yU1, "TP1", "V_LOW", {
+      code: "TP1 (V_LOW)", title: "Test Point 1 — Low-Pass Filter Output",
+      detail: "Connected to U1 Pin 6, D1 anode, and J3 Pin 1. True −3 dB corner at 201 Hz; −6 dB at 312 Hz.",
+      meter: "100 Hz / 5 Vpp -> ~4.5 Vpp | 1 kHz / 10 Vpp -> ~0.9 Vpp"
+    }, "top");
+
+    // --- U2 + U3: CASCADED BAND-PASS FILTER (312 Hz – 3.12 kHz, f0 ≈ 987 Hz) ---
+    const yBP = 530;
+    txt(312, 412, "BAND-PASS CHANNEL (U2 HPF → U3 LPF) — 312 Hz to 3.12 kHz | f0 ≈ 987 Hz (Peak Gain 0.826 / −1.66 dB)", { size: 12, weight: "700", fill: "var(--wire-sig)" });
+
+    // U2 HPF (312 Hz)
+    capH(344, yBP - 16, "C3", "100 nF", {
+      code: "C3", title: "C3 (100 nF) U2 HPF Input Capacitor",
+      detail: "Connects Vin to the C3–C4–R3 feedback node.",
+      meter: "100 nF (code 104)"
+    });
+    wire([[388, yBP - 16], [434, yBP - 16]], "sig");
+    dot(410, yBP - 16, "sig");
+    capH(434, yBP - 16, "C4", "100 nF", {
+      code: "C4", title: "C4 (100 nF) U2 HPF Series Capacitor",
+      detail: "Connects C3–R3 node to U2 Pin 3 (IN+) and R4.",
+      meter: "100 nF (code 104)"
+    });
+    wire([[478, yBP - 16], [566, yBP - 16]], "sig");
+    dot(518, yBP - 16, "sig");
+
+    wire([[518, yBP - 16], [518, yBP + 6]], "sig");
+    resistorV(518, yBP + 6, "R4", "5.1 kΩ", {
+      code: "R4", title: "R4 (5.1 kΩ) U2 HPF Shunt Resistor",
+      detail: "Connects U2 Pin 3 (IN+) to GND.",
+      meter: "5.1 kΩ to GND"
+    }, "left");
+    gndSym(518, yBP + 62);
+
+    wire([[410, yBP - 16], [410, yBP - 78], [534, yBP - 78]], "sig");
+    resistorH(534, yBP - 78, "R3", "5.1 kΩ", {
+      code: "R3", title: "R3 (5.1 kΩ) U2 HPF Feedback Resistor",
+      detail: "Connects C3–C4 node to U2 Pin 6 (OUT).",
+      meter: "5.1 kΩ ±5%"
+    });
+    wire([[590, yBP - 78], [696, yBP - 78], [696, yBP]], "sig");
+
+    opamp741(580, yBP, "U2", "µA741 HPF", {
+      code: "U2 (µA741)", title: "U2 — Band-Pass Input Stage (312 Hz Sallen-Key HPF)",
+      detail: "Pin 3=IN+, Pin 2 tied to Pin 6, Pin 7=+12V, Pin 4=−12V. Feeds U3 LPF via R5.",
+      meter: "Passes frequencies > 312 Hz (−6 dB at 312 Hz)"
+    });
+    wire([[566, yBP + 16], [550, yBP + 16], [550, yBP + 64], [696, yBP + 64], [696, yBP]], "sig");
+    dot(696, yBP, "sig");
+
+    // U3 LPF (3.12 kHz)
+    wire([[670, yBP], [726, yBP], [726, yBP - 16], [744, yBP - 16]], "sig");
+    resistorH(744, yBP - 16, "R5", "5.1 kΩ", {
+      code: "R5", title: "R5 (5.1 kΩ) U3 LPF Input Resistor",
+      detail: "Connects U2 Pin 6 to R5–R6–C5 feedback node.",
+      meter: "5.1 kΩ ±5%"
+    });
+    wire([[800, yBP - 16], [842, yBP - 16]], "sig");
+    dot(820, yBP - 16, "sig");
+    resistorH(842, yBP - 16, "R6", "5.1 kΩ", {
+      code: "R6", title: "R6 (5.1 kΩ) U3 LPF Series Resistor",
+      detail: "Connects R5–C5 node to U3 Pin 3 (IN+) and C6.",
+      meter: "5.1 kΩ ±5%"
+    });
+    wire([[898, yBP - 16], [966, yBP - 16]], "sig");
+    dot(928, yBP - 16, "sig");
+
+    wire([[928, yBP - 16], [928, yBP + 8]], "sig");
+    capV(928, yBP + 8, "C6", "10 nF", {
+      code: "C6", title: "C6 (10 nF) U3 LPF Shunt Capacitor",
+      detail: "Connects U3 Pin 3 (IN+) to GND.",
+      meter: "10 nF (code 103)"
+    }, false, "left");
+    gndSym(928, yBP + 52);
+
+    wire([[820, yBP - 16], [820, yBP - 78], [940, yBP - 78]], "sig");
+    capH(940, yBP - 78, "C5", "10 nF", {
+      code: "C5", title: "C5 (10 nF) U3 LPF Feedback Capacitor",
+      detail: "Connects R5–R6 node to U3 Pin 6 (OUT).",
+      meter: "10 nF (code 103)"
+    });
+    wire([[984, yBP - 78], [1096, yBP - 78], [1096, yBP]], "sig");
+
+    opamp741(980, yBP, "U3", "µA741 LPF", {
+      code: "U3 (µA741)", title: "U3 — Band-Pass Output Stage (3.12 kHz Sallen-Key LPF)",
+      detail: "Pin 3=IN+, Pin 2 tied to Pin 6, Pin 7=+12V, Pin 4=−12V. Output drives TP2 (V_BP) and D2.",
+      meter: "Peak gain at f0 ≈ 987 Hz is 0.826 (−1.66 dB)"
+    });
+    wire([[966, yBP + 16], [952, yBP + 16], [952, yBP + 64], [1096, yBP + 64], [1096, yBP]], "sig");
+    dot(1096, yBP, "sig");
+    wire([[1070, yBP], [1132, yBP]], "sig");
+    testPoint(1132, yBP, "TP2", "V_BP", {
+      code: "TP2 (V_BP)", title: "Test Point 2 — Band-Pass Filter Output",
+      detail: "Connected to U3 Pin 6, D2 anode, and J3 Pin 2. Center frequency f0 ≈ 987 Hz.",
+      meter: "1 kHz / 10 Vpp input -> ~8.26 Vpp (4.13 V peak) at TP2"
+    }, "top");
+
+    // --- U4: HIGH-PASS FILTER (fH ≈ 3.12 kHz, -3 dB @ 4.85 kHz) ---
+    const yU4 = 870;
+    txt(312, 754, "HIGH-PASS CHANNEL (U4) — fH ≈ 3.12 kHz (−6 dB) | True −3 dB @ 4.85 kHz", { size: 12, weight: "700", fill: "var(--wire-vneg)" });
+    capH(344, yU4 - 16, "C7", "10 nF", {
+      code: "C7", title: "C7 (10 nF) U4 HPF Input Capacitor",
+      detail: "Connects Vin to the C7–C8–R7 feedback node.",
+      meter: "10 nF (code 103)"
+    });
+    wire([[388, yU4 - 16], [446, yU4 - 16]], "sig");
+    dot(418, yU4 - 16, "sig");
+    capH(446, yU4 - 16, "C8", "10 nF", {
+      code: "C8", title: "C8 (10 nF) U4 HPF Series Capacitor",
+      detail: "Connects C7–R7 node to U4 Pin 3 (IN+) and R8.",
+      meter: "10 nF (code 103)"
+    });
+    wire([[490, yU4 - 16], [596, yU4 - 16]], "sig");
+    dot(548, yU4 - 16, "sig");
+
+    wire([[548, yU4 - 16], [548, yU4 + 6]], "sig");
+    resistorV(548, yU4 + 6, "R8", "5.1 kΩ", {
+      code: "R8", title: "R8 (5.1 kΩ) U4 HPF Shunt Resistor",
+      detail: "Connects U4 Pin 3 (IN+) to GND.",
+      meter: "5.1 kΩ to GND"
+    }, "left");
+    gndSym(548, yU4 + 62);
+
+    wire([[418, yU4 - 16], [418, yU4 - 80], [560, yU4 - 80]], "sig");
+    resistorH(560, yU4 - 80, "R7", "5.1 kΩ", {
+      code: "R7", title: "R7 (5.1 kΩ) U4 HPF Feedback Resistor",
+      detail: "Connects C7–C8 node to U4 Pin 6 (OUT).",
+      meter: "5.1 kΩ ±5%"
+    });
+    wire([[616, yU4 - 80], [728, yU4 - 80], [728, yU4]], "sig");
+
+    opamp741(610, yU4, "U4", "µA741 HPF", {
+      code: "U4 (µA741)", title: "U4 — 2nd-Order Unity-Gain Sallen-Key HPF (fH ≈ 3.12 kHz)",
+      detail: "Pin 3=IN+, Pin 2 tied to Pin 6, Pin 7=+12V, Pin 4=−12V. Output drives TP3 (V_HIGH) and D3.",
+      meter: "At 3.12 kHz: gain = 0.50 (−6 dB) | At 10 kHz: gain ≈ 0.91"
+    });
+    wire([[596, yU4 + 16], [580, yU4 + 16], [580, yU4 + 66], [728, yU4 + 66], [728, yU4]], "sig");
+    dot(728, yU4, "sig");
+    wire([[700, yU4], [1132, yU4]], "sig");
+    testPoint(1132, yU4, "TP3", "V_HIGH", {
+      code: "TP3 (V_HIGH)", title: "Test Point 3 — High-Pass Filter Output",
+      detail: "Connected to U4 Pin 6, D3 anode, and J3 Pin 3. True −3 dB corner at 4.85 kHz.",
+      meter: "10 kHz / 15 Vpp input -> ~13.7 Vpp at TP3"
+    }, "top");
+
+    // -------------------------------------------------------------------------
+    // STAGE 2 — DIODE PEAK DETECTORS (TP4, TP5, TP6)
+    // -------------------------------------------------------------------------
+    blockFrame(1210, 48, 412, 996, "STAGE 2 — DIODE PEAK DETECTORS", "τ = 100 ms • Vd ≈ Vpeak − 0.6V");
+
+    function drawPeakDetector(y, cfg) {
+      wire([[1139, y], [1268, y]], "sig");
+      diodeH(1268, y, cfg.dRef, "1N4148", {
+        code: cfg.dRef, title: `${cfg.dRef} (1N4148) Peak Detector Rectifier`,
+        detail: `Anode from ${cfg.srcTP}, Cathode (band) to ${cfg.cRef} (+), ${cfg.rRef}, and ${cfg.outTP}.`,
+        meter: "Forward drop VD ≈ 0.6 V (diode check)"
+      });
+      wire([[1312, y], [1542, y]], cfg.net);
+      dot(1370, y, cfg.net);
+      dot(1454, y, cfg.net);
+
+      wire([[1370, y], [1370, y + 26]], cfg.net);
+      capV(1370, y + 26, cfg.cRef, "1 µF", {
+        code: cfg.cRef, title: `${cfg.cRef} (1 µF Electrolytic) Peak Hold Capacitor`,
+        detail: `Positive (+) lead MUST face ${cfg.dRef} cathode; negative (−) lead to GND.`,
+        meter: "Holds positive DC peak voltage"
+      }, true, "left");
+      gndSym(1370, y + 70);
+
+      wire([[1454, y], [1454, y + 22]], cfg.net);
+      resistorV(1454, y + 22, cfg.rRef, "100 kΩ", {
+        code: cfg.rRef, title: `${cfg.rRef} (100 kΩ) Discharge Resistor`,
+        detail: `Sets decay time constant τ = 100 kΩ × 1 µF = 100 ms (~10% droop at 100 Hz).`,
+        meter: "100 kΩ to GND"
+      }, "right");
+      gndSym(1454, y + 78);
+
+      testPoint(1542, y, cfg.outTP, cfg.outLbl, {
+        code: `${cfg.outTP} (${cfg.outLbl})`,
+        title: `${cfg.outTP} — ${cfg.desc}`,
+        detail: `DC output = max(0, Vpeak − 0.6V). Wired to J3 and ${cfg.dest}.`,
+        meter: cfg.meter
+      }, "top");
+    }
+
+    drawPeakDetector(yU1, {
+      dRef: "D1", cRef: "C9", rRef: "R9", srcTP: "TP1", outTP: "TP4", outLbl: "VdL", net: "sig",
+      desc: "Low-Pass Peak Detector DC Output", dest: "U5A Pin 4 (−)",
+      meter: "100 Hz / 5 Vpp -> ~1.67 V DC (> T1 = 0.91V)"
+    });
+    drawPeakDetector(yBP, {
+      dRef: "D2", cRef: "C10", rRef: "R10", srcTP: "TP2", outTP: "TP5", outLbl: "VdB", net: "vdb",
+      desc: "Band-Pass Peak Detector DC Output", dest: "U5B (6), U5C (8), U5D (10)",
+      meter: "1 kHz / 10 Vpp -> ~3.53 V DC (lights LEVEL 1 & 2)"
+    });
+    drawPeakDetector(yU4, {
+      dRef: "D3", cRef: "C11", rRef: "R11", srcTP: "TP3", outTP: "TP6", outLbl: "VdH", net: "sig",
+      desc: "High-Pass Peak Detector DC Output", dest: "U6A Pin 2 (−)",
+      meter: "10 kHz / 15 Vpp -> ~6.23 V DC (> T1 = 0.91V)"
+    });
+
+    // -------------------------------------------------------------------------
+    // STAGE 3 — REFERENCE THRESHOLD LADDER (TP7, TP8, TP9)
+    // -------------------------------------------------------------------------
+    blockFrame(1210, 1068, 412, 392, "STAGE 3 — THRESHOLD LADDER", "I ≈ 0.909 mA (+12V)");
+
+    const lx = 1364;
+    pwrSym(lx, 1120, "+12V", "vpos");
+    resistorV(lx, 1120, "R12", "8.2 kΩ", {
+      code: "R12", title: "R12 (8.2 kΩ) Threshold Ladder Top Resistor",
+      detail: "Drops +12V down to T3 ≈ 4.55 V (TP9).",
+      meter: "8.2 kΩ ±5%"
+    }, "left");
+    wire([[lx, 1176], [lx, 1196]], "thr");
+    dot(lx, 1186, "thr");
+    wire([[lx, 1186], [1454, 1186]], "thr");
+    testPoint(1454, 1186, "TP9", "T3 = 4.55 V", {
+      code: "TP9 (T3)", title: "Threshold T3 — LEVEL 3 Reference (4.55 V)",
+      detail: "Feeds U5D Pin 11 (+) and J3 Pin 9. T3 = 12V × (5.0k / 13.2k) ≈ 4.55 V.",
+      meter: "4.55 V DC (±5%)"
+    }, "right");
+
+    resistorV(lx, 1196, "R13", "2.2 kΩ", {
+      code: "R13", title: "R13 (2.2 kΩ) Threshold Ladder (T3 to T2)",
+      detail: "Between T3 (4.55V) and T2 (2.55V).",
+      meter: "2.2 kΩ ±5%"
+    }, "left");
+    wire([[lx, 1252], [lx, 1272]], "thr");
+    dot(lx, 1262, "thr");
+    wire([[lx, 1262], [1454, 1262]], "thr");
+    testPoint(1454, 1262, "TP8", "T2 = 2.55 V", {
+      code: "TP8 (T2)", title: "Threshold T2 — LEVEL 2 Reference (2.55 V)",
+      detail: "Feeds U5C Pin 9 (+) and J3 Pin 8. T2 = 12V × (2.8k / 13.2k) ≈ 2.55 V.",
+      meter: "2.55 V DC (±5%)"
+    }, "right");
+
+    resistorV(lx, 1272, "R14", "1.8 kΩ", {
+      code: "R14", title: "R14 (1.8 kΩ) Threshold Ladder (T2 to T1)",
+      detail: "Between T2 (2.55V) and T1 (0.91V).",
+      meter: "1.8 kΩ ±5%"
+    }, "left");
+    wire([[lx, 1328], [lx, 1348]], "thr");
+    dot(lx, 1338, "thr");
+    wire([[lx, 1338], [1454, 1338]], "thr");
+    testPoint(1454, 1338, "TP7", "T1 = 0.91 V", {
+      code: "TP7 (T1)", title: "Threshold T1 — Low/High & LEVEL 1 Reference (0.91 V)",
+      detail: "Feeds U5A (5), U5B (7), U6A (3), unused U6B (5), and J3 Pin 7. T1 = 12V × (1.0k / 13.2k) ≈ 0.91 V.",
+      meter: "0.91 V DC (±5%)"
+    }, "right");
+
+    resistorV(lx, 1348, "R15", "1.0 kΩ", {
+      code: "R15", title: "R15 (1.0 kΩ) Threshold Ladder Bottom Resistor",
+      detail: "Connects T1 (TP7) to GND.",
+      meter: "1.0 kΩ to GND"
+    }, "left");
+    wire([[lx, 1404], [lx, 1420]], "gnd");
+    gndSym(lx, 1420);
+
+    // -------------------------------------------------------------------------
+    // STAGE 4 — OPEN-COLLECTOR COMPARATORS & 5-LED BAR DISPLAY (U5 & U6)
+    // -------------------------------------------------------------------------
+    blockFrame(1646, 48, 718, 996, "STAGE 4 — OPEN-COLLECTOR COMPARATORS (U5: LM339, U6: LM393) & 5-LED DISPLAY", "Single Supply +12V / GND Only • ~10 mA/LED");
+
+    // Vertical Distribution Buses on left of comparators
+    // VdB Bus (x = 1692) from TP5 (1542, 530) -> U5B(6), U5C(8), U5D(10)
+    wire([[1549, yBP], [1692, yBP]], "vdb", { width: 2.5 });
+    dot(1692, yBP, "vdb");
+    wire([[1692, 291], [1692, 591]], "vdb", { width: 2.5 });
+
+    // Comparator rows
+    const cmpX = 1854;
+    const ledX = 2002;
+    const resX = 2094;
+    const vccBusX = 2210;
+
+    // Shared +12V vertical rail for R16-R20
+    pwrSym(vccBusX, 114, "+12V", "vpos");
+    wire([[vccBusX, 114], [vccBusX, 755]], "vpos", { width: 2.4 });
+
+    // 1) U5A -> LED1 (FREQ LOW, Red)
+    const yC1 = 155;
+    wire([[1549, yU1], [1670, yU1], [1670, yC1 - 14], [cmpX - 14, yC1 - 14]], "sig");
+    netTag(1736, yC1 + 14, "T1 (0.91V)", "thr", "right");
+    wire([[1818, yC1 + 14], [cmpX - 14, yC1 + 14]], "thr");
+    comparator(cmpX, yC1, "U5A", "LM339", "4", "5", "2", {
+      code: "U5A (LM339)", title: "U5A — FREQ LOW Comparator",
+      detail: "Pin 4 (−) = VdL (TP4), Pin 5 (+) = T1 (0.91V), Pin 2 (OUT) sinks LED1 cathode when VdL > 0.91V.",
+      meter: "Pin 2 pulls to ~0.2V when LED1 is ON; ~12V when OFF"
+    });
+    wire([[cmpX + 86, yC1], [ledX, yC1]], "sig");
+    ledHorizontal(ledX, yC1, "led1", "LED1", "FREQ LOW", "red", {
+      code: "LED1 (Red)", title: "LED1 — FREQ LOW Indicator (Red, 5 mm)",
+      detail: "Lights when input frequency is below passband (VdL > 0.91V). Current limited by R16 (1 kΩ) to ~10 mA.",
+      meter: "ON at 100 Hz / 5 Vpp"
+    });
+    wire([[ledX + 50, yC1], [resX, yC1]], "sig");
+    resistorH(resX, yC1, "R16", "1 kΩ", {
+      code: "R16", title: "R16 (1 kΩ) LED1 Current-Limiting Resistor",
+      detail: "Connects +12V rail to LED1 anode.", meter: "1.0 kΩ ±5%"
+    });
+    wire([[resX + 56, yC1], [vccBusX, yC1]], "vpos");
+    dot(vccBusX, yC1, "vpos");
+
+    // 2) U5B -> LED2 (LEVEL 1, Green)
+    const yC2 = 305;
+    dot(1692, yC2 - 14, "vdb");
+    wire([[1692, yC2 - 14], [cmpX - 14, yC2 - 14]], "vdb");
+    netTag(1736, yC2 + 14, "T1 (0.91V)", "thr", "right");
+    wire([[1818, yC2 + 14], [cmpX - 14, yC2 + 14]], "thr");
+    comparator(cmpX, yC2, "U5B", "LM339", "6", "7", "1", {
+      code: "U5B (LM339)", title: "U5B — LEVEL 1 Comparator",
+      detail: "Pin 6 (−) = VdB (TP5), Pin 7 (+) = T1 (0.91V), Pin 1 (OUT) sinks LED2 cathode when VdB > 0.91V.",
+      meter: "Turns ON at 1 kHz / ~3.7 Vpp"
+    });
+    wire([[cmpX + 86, yC2], [ledX, yC2]], "sig");
+    ledHorizontal(ledX, yC2, "led2", "LED2", "LEVEL 1", "green", {
+      code: "LED2 (Green)", title: "LED2 — In-Band LEVEL 1 Indicator (Green)",
+      detail: "Lights when in-band peak detector VdB > 0.91V.",
+      meter: "ON at 1 kHz for 5, 10, and 15 Vpp"
+    });
+    wire([[ledX + 50, yC2], [resX, yC2]], "sig");
+    resistorH(resX, yC2, "R17", "1 kΩ", {
+      code: "R17", title: "R17 (1 kΩ) LED2 Current-Limiting Resistor",
+      detail: "Connects +12V rail to LED2 anode.", meter: "1.0 kΩ ±5%"
+    });
+    wire([[resX + 56, yC2], [vccBusX, yC2]], "vpos");
+    dot(vccBusX, yC2, "vpos");
+
+    // 3) U5C -> LED3 (LEVEL 2, Green)
+    const yC3 = 455;
+    dot(1692, yC3 - 14, "vdb");
+    wire([[1692, yC3 - 14], [cmpX - 14, yC3 - 14]], "vdb");
+    netTag(1736, yC3 + 14, "T2 (2.55V)", "thr", "right");
+    wire([[1818, yC3 + 14], [cmpX - 14, yC3 + 14]], "thr");
+    comparator(cmpX, yC3, "U5C", "LM339", "8", "9", "14", {
+      code: "U5C (LM339)", title: "U5C — LEVEL 2 Comparator",
+      detail: "Pin 8 (−) = VdB (TP5), Pin 9 (+) = T2 (2.55V), Pin 14 (OUT) sinks LED3 cathode when VdB > 2.55V.",
+      meter: "Turns ON at 1 kHz / ~7.6 Vpp"
+    });
+    wire([[cmpX + 86, yC3], [ledX, yC3]], "sig");
+    ledHorizontal(ledX, yC3, "led3", "LED3", "LEVEL 2", "green", {
+      code: "LED3 (Green)", title: "LED3 — In-Band LEVEL 2 Indicator (Green)",
+      detail: "Lights when in-band peak detector VdB > 2.55V.",
+      meter: "ON at 1 kHz for 10 and 15 Vpp"
+    });
+    wire([[ledX + 50, yC3], [resX, yC3]], "sig");
+    resistorH(resX, yC3, "R18", "1 kΩ", {
+      code: "R18", title: "R18 (1 kΩ) LED3 Current-Limiting Resistor",
+      detail: "Connects +12V rail to LED3 anode.", meter: "1.0 kΩ ±5%"
+    });
+    wire([[resX + 56, yC3], [vccBusX, yC3]], "vpos");
+    dot(vccBusX, yC3, "vpos");
+
+    // 4) U5D -> LED4 (LEVEL 3, Yellow)
+    const yC4 = 605;
+    dot(1692, yC4 - 14, "vdb");
+    wire([[1692, yC4 - 14], [cmpX - 14, yC4 - 14]], "vdb");
+    netTag(1736, yC4 + 14, "T3 (4.55V)", "thr", "right");
+    wire([[1818, yC4 + 14], [cmpX - 14, yC4 + 14]], "thr");
+    comparator(cmpX, yC4, "U5D", "LM339", "10", "11", "13", {
+      code: "U5D (LM339)", title: "U5D — LEVEL 3 Comparator",
+      detail: "Pin 10 (−) = VdB (TP5), Pin 11 (+) = T3 (4.55V), Pin 13 (OUT) sinks LED4 cathode when VdB > 4.55V.",
+      meter: "Turns ON at 1 kHz / ~12.5 Vpp"
+    });
+    wire([[cmpX + 86, yC4], [ledX, yC4]], "sig");
+    ledHorizontal(ledX, yC4, "led4", "LED4", "LEVEL 3", "yellow", {
+      code: "LED4 (Yellow)", title: "LED4 — In-Band LEVEL 3 Indicator (Yellow)",
+      detail: "Lights when in-band peak detector VdB > 4.55V.",
+      meter: "ON at 1 kHz / 15 Vpp"
+    });
+    wire([[ledX + 50, yC4], [resX, yC4]], "sig");
+    resistorH(resX, yC4, "R19", "1 kΩ", {
+      code: "R19", title: "R19 (1 kΩ) LED4 Current-Limiting Resistor",
+      detail: "Connects +12V rail to LED4 anode.", meter: "1.0 kΩ ±5%"
+    });
+    wire([[resX + 56, yC4], [vccBusX, yC4]], "vpos");
+    dot(vccBusX, yC4, "vpos");
+
+    // 5) U6A -> LED5 (FREQ HIGH, Red)
+    const yC5 = 755;
+    wire([[1549, yU4], [1670, yU4], [1670, yC5 - 14], [cmpX - 14, yC5 - 14]], "sig");
+    netTag(1736, yC5 + 14, "T1 (0.91V)", "thr", "right");
+    wire([[1818, yC5 + 14], [cmpX - 14, yC5 + 14]], "thr");
+    comparator(cmpX, yC5, "U6A", "LM393", "2", "3", "1", {
+      code: "U6A (LM393)", title: "U6A — FREQ HIGH Comparator",
+      detail: "Pin 2 (−) = VdH (TP6), Pin 3 (+) = T1 (0.91V), Pin 1 (OUT) sinks LED5 cathode when VdH > 0.91V.",
+      meter: "ON at 10 kHz / 15 Vpp"
+    });
+    wire([[cmpX + 86, yC5], [ledX, yC5]], "sig");
+    ledHorizontal(ledX, yC5, "led5", "LED5", "FREQ HIGH", "red", {
+      code: "LED5 (Red)", title: "LED5 — FREQ HIGH Indicator (Red, 5 mm)",
+      detail: "Lights when input frequency exceeds passband (VdH > 0.91V).",
+      meter: "ON at 10 kHz / 15 Vpp"
+    });
+    wire([[ledX + 50, yC5], [resX, yC5]], "sig");
+    resistorH(resX, yC5, "R20", "1 kΩ", {
+      code: "R20", title: "R20 (1 kΩ) LED5 Current-Limiting Resistor",
+      detail: "Connects +12V rail to LED5 anode.", meter: "1.0 kΩ ±5%"
+    });
+    wire([[resX + 56, yC5], [vccBusX, yC5]], "vpos");
+    dot(vccBusX, yC5, "vpos");
+
+    // 6) U6B (Unused — Oscillation-Safe Tie-Off)
+    const yC6 = 925;
+    wire([[1806, yC6 - 14], [cmpX - 14, yC6 - 14]], "gnd");
+    gndSym(1806, yC6 - 14);
+    netTag(1736, yC6 + 14, "T1 (0.91V)", "thr", "right");
+    wire([[1818, yC6 + 14], [cmpX - 14, yC6 + 14]], "thr");
+    comparator(cmpX, yC6, "U6B", "UNUSED", "6", "5", "7", {
+      code: "U6B (Tie-Off)", title: "U6B — Unused Comparator (Oscillation-Safe Termination)",
+      detail: "Pin 5 (+) tied to T1 (0.91V), Pin 6 (−) tied to GND, Pin 7 (OUT) left NC. Forces output into a clean static high-impedance state.",
+      meter: "Pin 5 = 0.91V | Pin 6 = 0V | Pin 7 = NC"
+    });
+    // NC X-mark on Pin 7
+    const ncx = cmpX + 86;
+    el("line", { x1: ncx - 6, y1: yC6 - 6, x2: ncx + 6, y2: yC6 + 6, stroke: "#ef4444", "stroke-width": 2.2 });
+    el("line", { x1: ncx - 6, y1: yC6 + 6, x2: ncx + 6, y2: yC6 - 6, stroke: "#ef4444", "stroke-width": 2.2 });
+    txt(ncx + 14, yC6, "NC (Do Not Connect)", { size: 10.5, weight: "700", fill: "var(--text-muted)", mono: true });
+
+    // Comparator Supply Note
+    txt(1670, 1020, "Power: U5 (LM339) Pin 3 = +12V, Pin 12 = GND  |  U6 (LM393) Pin 8 = +12V, Pin 4 = GND  (No −12V on comparators!)", {
+      size: 10.5, weight: "600", fill: "var(--val-text)", mono: true
+    });
+
+    // -------------------------------------------------------------------------
+    // BOTTOM LEFT: POWER ENTRY (J1) & SUPPLY DECOUPLING (C12–C14)
+    // -------------------------------------------------------------------------
+    blockFrame(36, 1068, 434, 392, "POWER ENTRY (J1) & DECOUPLING (C12–C14)", "±12V Dual Rail");
+
+    const j1G = compGroup({
+      code: "J1 (POWER)", title: "J1 — 3-Pin ±12V Power Terminal Block",
+      detail: "Pin 1: +12V (Red) | Pin 2: GND (Black) | Pin 3: −12V (Blue). Check for rail shorts before applying power.",
+      meter: "Pin 1–2 = +12.0V | Pin 3–2 = −12.0V"
+    });
+    el("rect", { x: 66, y: 1152, width: 92, height: 112, rx: 6, fill: "#14532d", stroke: "#22c55e", "stroke-width": 2 }, j1G);
+    [1174, 1208, 1242].forEach((py, idx) => {
+      el("circle", { cx: 136, cy: py, r: 8, fill: "var(--comp-fill)", stroke: "#86efac", "stroke-width": 2 }, j1G);
+      txt(98, py, ["+12V", "GND", "−12V"][idx], { size: 10.5, weight: "700", fill: "#fff", mono: true, anchor: "middle" }, j1G);
+    });
+    txt(112, 1136, "J1 POWER", { size: 11, weight: "700", fill: "var(--ref-text)", mono: true, anchor: "middle" }, j1G);
+
+    // Rails & Decoupling Caps
+    wire([[144, 1174], [386, 1174]], "vpos", { width: 2.4 });
+    netTag(386, 1174, "+12V Rail", "vpos", "right");
+    wire([[144, 1208], [386, 1208]], "gnd", { width: 2.4 });
+    gndSym(386, 1208);
+    wire([[144, 1242], [386, 1242]], "vneg", { width: 2.4 });
+    netTag(386, 1242, "−12V Rail", "vneg", "right");
+
+    // C12 (+12V to GND, near U1-U4)
+    dot(214, 1174, "vpos");
+    dot(214, 1208, "gnd");
+    capV(214, 1169, "C12", "100n", {
+      code: "C12 (100 nF)", title: "C12 — +12V Supply Decoupling (Near U1–U4)",
+      detail: "Placed close to µA741 op-amp +12V rail (Pin 7) and GND.", meter: "No DC short"
+    }, false, "left");
+
+    // C14 (+12V to GND, near U5-U6)
+    dot(316, 1174, "vpos");
+    dot(316, 1208, "gnd");
+    capV(316, 1169, "C14", "100n", {
+      code: "C14 (100 nF)", title: "C14 — +12V Supply Decoupling (Near U5–U6)",
+      detail: "Placed close to LM339/LM393 comparator +12V supply pins.", meter: "No DC short"
+    }, false, "right");
+
+    // C13 (-12V to GND, near U1-U4)
+    dot(266, 1208, "gnd");
+    dot(266, 1242, "vneg");
+    capV(266, 1203, "C13", "100n", {
+      code: "C13 (100 nF)", title: "C13 — −12V Supply Decoupling (Near U1–U4)",
+      detail: "Placed close to µA741 op-amp −12V rail (Pin 4) and GND.", meter: "No DC short"
+    }, false, "right");
+
+    txt(58, 1340, "• C12 (+12V↔GND) & C13 (−12V↔GND): Next to U1–U4", { size: 10, fill: "var(--text-muted)", mono: true });
+    txt(58, 1362, "• C14 (+12V↔GND): Next to U5 (LM339) & U6 (LM393)", { size: 10, fill: "var(--text-muted)", mono: true });
+    txt(58, 1384, "• Wire Colors: +12V Red | −12V Blue | GND Black", { size: 10, fill: "var(--val-text)", mono: true });
+
+    // -------------------------------------------------------------------------
+    // BOTTOM CENTER: IC PINOUT GUIDE & J3 DIAGNOSTIC HEADER
+    // -------------------------------------------------------------------------
+    blockFrame(492, 1068, 694, 392, "IC PINOUT REFERENCE (µA741, LM339, LM393) & J3 HEADER", "Top View • Notch Left/Top");
+
+    function drawDIP(x, y, title, sub, leftP, rightP, info) {
+      const g = compGroup(info);
+      const h = leftP.length * 22 + 22;
+      el("rect", { x, y, width: 72, height: h, rx: 5, fill: "#0f172a", stroke: "#64748b", "stroke-width": 1.8 }, g);
+      el("path", { d: `M ${x+27} ${y} A 9 9 0 0 0 ${x+45} ${y}`, fill: "var(--bg-canvas)", stroke: "#64748b", "stroke-width": 1.6 }, g);
+      txt(x + 36, y + h / 2 - 6, title, { size: 10.5, weight: "700", fill: "#f8fafc", mono: true, anchor: "middle" }, g);
+      txt(x + 36, y + h / 2 + 10, sub, { size: 9, fill: "#94a3b8", mono: true, anchor: "middle" }, g);
+
+      leftP.forEach((p, i) => {
+        const py = y + 18 + i * 22;
+        el("rect", { x: x - 10, y: py - 4, width: 10, height: 8, fill: "#cbd5e1", stroke: "#475569" }, g);
+        txt(x - 14, py, p, { size: 9, weight: "700", fill: "var(--text-muted)", mono: true, anchor: "end" }, g);
+      });
+      rightP.forEach((p, i) => {
+        const py = y + 18 + i * 22;
+        el("rect", { x: x + 72, y: py - 4, width: 10, height: 8, fill: "#cbd5e1", stroke: "#475569" }, g);
+        txt(x + 86, py, p, { size: 9, weight: "700", fill: "var(--text-muted)", mono: true, anchor: "start" }, g);
+      });
+    }
+
+    drawDIP(576, 1110, "µA741", "DIP-8",
+      ["NC [1]", "IN− [2]", "IN+ [3]", "−12V [4]"],
+      ["[8] NC", "[7] +12V", "[6] OUT", "[5] NC"], {
+      code: "µA741 (DIP-8)", title: "µA741 Op-Amp Pinout (U1–U4)",
+      detail: "Pin 2=IN−, Pin 3=IN+, Pin 4=−12V, Pin 6=OUT, Pin 7=+12V. Pins 1, 5, 8 left unconnected.",
+      meter: "Pin 7 = +12V | Pin 4 = −12V"
+    });
+
+    drawDIP(786, 1102, "LM339", "DIP-14",
+      ["OUT2 [1]", "OUT1 [2]", "+12V [3]", "IN1− [4]", "IN1+ [5]", "IN2− [6]", "IN2+ [7]"],
+      ["[14] OUT3", "[13] OUT4", "[12] GND", "[11] IN4+", "[10] IN4−", "[9] IN3+", "[8] IN3−"], {
+      code: "LM339 (DIP-14)", title: "LM339 Quad Open-Collector Comparator (U5)",
+      detail: "Single-supply +12V on Pin 3, GND on Pin 12. Drives LED1 (FREQ LOW) and LED2–LED4 (LEVEL 1–3).",
+      meter: "Pin 3 = +12V | Pin 12 = 0V"
+    });
+
+    drawDIP(1012, 1110, "LM393", "DIP-8",
+      ["OUT1 [1]", "IN1− [2]", "IN1+ [3]", "GND [4]"],
+      ["[8] +12V", "[7] OUT2(NC)", "[6] IN2−(GND)", "[5] IN2+(T1)"], {
+      code: "LM393 (DIP-8)", title: "LM393 Dual Open-Collector Comparator (U6)",
+      detail: "Single-supply +12V on Pin 8, GND on Pin 4. U6A drives LED5 (FREQ HIGH); U6B statically tied off.",
+      meter: "Pin 8 = +12V | Pin 4 = 0V"
+    });
+
+    // J3 1x10 Diagnostic Header
+    const j3G = compGroup({
+      code: "J3 (1×10)", title: "J3 — 1×10 Labeled Diagnostic Test-Point Header",
+      detail: "Exposes TP1 (V_LOW), TP2 (V_BP), TP3 (V_HIGH), TP4 (VdL), TP5 (VdB), TP6 (VdH), TP7 (T1), TP8 (T2), TP9 (T3), and GND for in-case probing.",
+      meter: "Clip oscilloscope ground to Pin 10 (GND)"
+    });
+    const j3x = 528, j3y = 1350;
+    txt(j3x, j3y - 16, "J3 DIAGNOSTIC HEADER (1×10, 2.54 mm Pitch)", { size: 10.5, weight: "700", fill: "var(--tp-color)", mono: true }, j3G);
+    const j3Labels = ["TP1", "TP2", "TP3", "TP4", "TP5", "TP6", "TP7", "TP8", "TP9", "GND"];
+    j3Labels.forEach((lbl, i) => {
+      const px = j3x + i * 62;
+      el("rect", { x: px, y: j3y, width: 52, height: 34, rx: 4, fill: "#020617", stroke: i === 9 ? "#94a3b8" : "#38bdf8", "stroke-width": 1.6 }, j3G);
+      el("rect", { x: px + 22, y: j3y + 13, width: 8, height: 8, fill: "#facc15" }, j3G);
+      txt(px + 26, j3y + 46, lbl, { size: 9.5, weight: "700", fill: i === 9 ? "var(--wire-gnd)" : "var(--tp-color)", mono: true, anchor: "middle" }, j3G);
+    });
+
+    // -------------------------------------------------------------------------
+    // BOTTOM RIGHT: ENGINEERING TITLE BLOCK
+    // -------------------------------------------------------------------------
+    const tb = el("g");
+    el("rect", { x: 1646, y: 1068, width: 718, height: 392, rx: 10, fill: "var(--comp-fill)", stroke: "var(--sheet-border)", "stroke-width": 1.8 }, tb);
+    txt(1674, 1110, "FREQUENCY-SELECTIVE ANALOG LEVEL METER", { size: 16, weight: "700", fill: "var(--ref-text)", mono: true }, tb);
+    txt(1674, 1138, "Passband: 312 Hz – 3.12 kHz  |  f0 ≈ 987 Hz  |  2nd-Order Sallen-Key (Q = 0.5)", { size: 11.5, fill: "var(--val-text)", mono: true }, tb);
+    el("line", { x1: 1674, y1: 1162, x2: 2336, y2: 1162, stroke: "var(--block-stroke)", "stroke-width": 1.4 }, tb);
+
+    const specs = [
+      ["Active ICs",       "4× µA741 (U1–U4), 1× LM339 (U5), 1× LM393 (U6)"],
+      ["Filter Network",   "R1–R8 = 5.1 kΩ | C1–C4 = 100 nF | C5–C8 = 10 nF"],
+      ["Peak Detectors",   "3× 1N4148, C9–C11 = 1 µF (+ to cathode), R9–R11 = 100 kΩ (τ = 100 ms)"],
+      ["Threshold Ladder", "R12–R15 (8.2k / 2.2k / 1.8k / 1.0k) → T1=0.91V, T2=2.55V, T3=4.55V"],
+      ["Power Supplies",   "±12V DC for µA741 op-amps | +12V / GND single-supply for comparators"],
+      ["LED Display",      "5× 5 mm LEDs (~10 mA via 1 kΩ): FREQ LOW, LEVEL 1–3, FREQ HIGH"],
+      ["Form Factor",      "150 × 100 mm Perfboard + Parametric 0-Support 3D-Printed Enclosure"]
+    ];
+    specs.forEach((row, i) => {
+      const ry = 1192 + i * 32;
+      txt(1674, ry, row[0] + ":", { size: 10.5, weight: "700", fill: "var(--text-muted)", mono: true }, tb);
+      txt(1830, ry, row[1], { size: 10.5, weight: "600", fill: "var(--ref-text)", mono: true }, tb);
+    });
+
+    txt(1674, 1434, "Rev 1.0 • Pure Analog Instrumentation • Interactive SVG Schematic", { size: 10, fill: "var(--text-muted)", mono: true }, tb);
+
+    // =========================================================================
+    // 5-STEP FUNCTIONAL TEST SIMULATOR
+    // =========================================================================
+    const SIM_PRESETS = {
+      off: { label: "OFF",            f: 0,     vpp: 0 },
+      s1:  { label: "100 Hz / 5 Vpp", f: 100,   vpp: 5 },
+      s2:  { label: "1 kHz / 5 Vpp",  f: 1000,  vpp: 5 },
+      s3:  { label: "1 kHz / 10 Vpp", f: 1000,  vpp: 10 },
+      s4:  { label: "1 kHz / 15 Vpp", f: 1000,  vpp: 15 },
+      s5:  { label: "10 kHz / 15 Vpp",f: 10000, vpp: 15 }
+    };
+
+    function runSim(key) {
+      document.querySelectorAll(".sim-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.sim === key);
+      });
+      const p = SIM_PRESETS[key] || SIM_PRESETS.off;
+      const fL = 312.0;
+      const fH = 3120.0;
+      const VD = 0.6;
+      const T1 = 0.91, T2 = 2.55, T3 = 4.55;
+
+      let vdl = 0, vdb = 0, vdh = 0;
+      if (p.vpp > 0) {
+        const vp = p.vpp / 2;
+        const rL = p.f / fL;
+        const rH = p.f / fH;
+        const hLP = 1 / (1 + rL * rL);
+        const hHP = (rH * rH) / (1 + rH * rH);
+        const hBP = ((rL * rL) / (1 + rL * rL)) * (1 / (1 + rH * rH));
+
+        vdl = Math.max(0, vp * hLP - VD);
+        vdb = Math.max(0, vp * hBP - VD);
+        vdh = Math.max(0, vp * hHP - VD);
+      }
+
+      const states = {
+        led1: vdl > T1,
+        led2: vdb > T1,
+        led3: vdb > T2,
+        led4: vdb > T3,
+        led5: vdh > T1
+      };
+
+      const activeNames = [];
+      const nameMap = { led1: "FREQ LOW", led2: "LEVEL 1", led3: "LEVEL 2", led4: "LEVEL 3", led5: "FREQ HIGH" };
+
+      Object.entries(states).forEach(([id, isOn]) => {
+        const ref = ledRefs[id];
+        if (!ref) return;
+        if (isOn) {
+          ref.orb.setAttribute("fill", ref.palette.lit);
+          ref.orb.setAttribute("filter", ref.palette.glow);
+          ref.tri.setAttribute("fill", ref.palette.lit);
+          activeNames.push(nameMap[id]);
+        } else {
+          ref.orb.setAttribute("fill", ref.palette.dim);
+          ref.orb.removeAttribute("filter");
+          ref.tri.setAttribute("fill", ref.palette.dim);
+        }
+      });
+
+      document.getElementById("simReadout").textContent =
+        `Input: ${p.label} | VdL: ${vdl.toFixed(2)} V | VdB: ${vdb.toFixed(2)} V | VdH: ${vdh.toFixed(2)} V | Active LEDs: ${activeNames.length ? activeNames.join(", ") : "None"}`;
+    }
+
+    // =========================================================================
+    // ZOOM / PAN / QUICK FOCUS / NET HIGHLIGHT / THEME / EXPORT
+    // =========================================================================
+    const FOCUS_PRESETS = {
+      all:         { x: 0,    y: 0,    w: 2400, h: 1500 },
+      filters:     { x: 24,   y: 30,   w: 1180, h: 1030 },
+      detectors:   { x: 1186, y: 30,   w: 460,  h: 1450 },
+      comparators: { x: 1624, y: 30,   w: 760,  h: 1030 },
+      pinout:      { x: 24,   y: 1048, w: 1180, h: 432  }
+    };
+
+    function applyViewBox() {
+      svgEl.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+      const pct = Math.round((FULL_VB.w / vb.w) * 100);
+      document.getElementById("zoomBadge").textContent = `Zoom: ${pct}%`;
+    }
+
+    function focusView(key) {
+      vb = { ...(FOCUS_PRESETS[key] || FULL_VB) };
+      applyViewBox();
+      document.querySelectorAll(".focus-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.focus === key);
+      });
+    }
+
+    function zoomBy(factor, cx = vb.x + vb.w / 2, cy = vb.y + vb.h / 2) {
+      const newW = Math.min(3400, Math.max(320, vb.w / factor));
+      const newH = newW * (FULL_VB.h / FULL_VB.w);
+      vb.x = cx - (cx - vb.x) * (newW / vb.w);
+      vb.y = cy - (cy - vb.y) * (newH / vb.h);
+      vb.w = newW;
+      vb.h = newH;
+      applyViewBox();
+    }
+
+    viewport.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const rect = svgEl.getBoundingClientRect();
+      const mx = vb.x + ((e.clientX - rect.left) / rect.width) * vb.w;
+      const my = vb.y + ((e.clientY - rect.top) / rect.height) * vb.h;
+      zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, mx, my);
+    }, { passive: false });
+
+    let isPanning = false;
+    let startPt = { x: 0, y: 0 };
+
+    viewport.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      isPanning = true;
+      startPt = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!isPanning) return;
+      const rect = svgEl.getBoundingClientRect();
+      vb.x -= (e.clientX - startPt.x) * (vb.w / rect.width);
+      vb.y -= (e.clientY - startPt.y) * (vb.h / rect.height);
+      startPt = { x: e.clientX, y: e.clientY };
+      applyViewBox();
+    });
+    window.addEventListener("mouseup", () => { isPanning = false; });
+
+    viewport.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 1) {
+        isPanning = true;
+        startPt = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }
+    }, { passive: true });
+    viewport.addEventListener("touchmove", (e) => {
+      if (!isPanning || e.touches.length !== 1) return;
+      const rect = svgEl.getBoundingClientRect();
+      vb.x -= (e.touches[0].clientX - startPt.x) * (vb.w / rect.width);
+      vb.y -= (e.touches[0].clientY - startPt.y) * (vb.h / rect.height);
+      startPt = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      applyViewBox();
+    }, { passive: true });
+    viewport.addEventListener("touchend", () => { isPanning = false; });
+
+    function highlightNet(net) {
+      document.querySelectorAll(".net-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.net === net);
+      });
+      document.querySelectorAll(".net-el").forEach(n => n.classList.remove("net-highlight"));
+      if (net === "all") {
+        svgEl.classList.remove("net-filter-active");
+      } else {
+        svgEl.classList.add("net-filter-active");
+        document.querySelectorAll(`.net-el[data-net="${net}"]`).forEach(n => n.classList.add("net-highlight"));
+      }
+    }
+
+    function toggleTheme() {
+      const isLight = document.body.classList.toggle("light-cad");
+      document.getElementById("btnTheme").textContent = isLight ? "Dark Blueprint" : "Light Paper";
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("statusToast");
+      t.textContent = msg;
+      setTimeout(() => { if (t.textContent === msg) t.textContent = ""; }, 3000);
+    }
+
+    function buildStandaloneSVGString() {
+      const cs = getComputedStyle(document.body);
+      const varNames = [
+        "--bg-canvas", "--sheet-border", "--block-bg", "--block-stroke",
+        "--text-main", "--text-muted", "--comp-stroke", "--comp-fill",
+        "--opamp-fill", "--opamp-stroke", "--cmp-fill", "--cmp-stroke",
+        "--pin-text", "--val-text", "--ref-text", "--wire-sig",
+        "--wire-vpos", "--wire-vneg", "--wire-gnd", "--wire-vdb", "--wire-thr", "--tp-color"
+      ];
+      let cssVars = ":root {\n";
+      varNames.forEach(v => { cssVars += `  ${v}: ${cs.getPropertyValue(v).trim()};\n`; });
+      cssVars += "}\n";
+
+      const clone = svgEl.cloneNode(true);
+      clone.setAttribute("xmlns", NS);
+      clone.setAttribute("viewBox", `0 0 ${FULL_VB.w} ${FULL_VB.h}`);
+      clone.setAttribute("width", FULL_VB.w);
+      clone.setAttribute("height", FULL_VB.h);
+
+      const styleNode = document.createElementNS(NS, "style");
+      styleNode.textContent = cssVars + "text { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; }";
+      clone.insertBefore(styleNode, clone.firstChild);
+
+      const bg = document.createElementNS(NS, "rect");
+      bg.setAttribute("x", "0");
+      bg.setAttribute("y", "0");
+      bg.setAttribute("width", FULL_VB.w);
+      bg.setAttribute("height", FULL_VB.h);
+      bg.setAttribute("fill", cs.getPropertyValue("--bg-canvas").trim());
+      clone.insertBefore(bg, styleNode.nextSibling);
+
+      return new XMLSerializer().serializeToString(clone);
+    }
+
+    function exportSVG() {
+      try {
+        const blob = new Blob([buildStandaloneSVGString()], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "Frequency_Selective_Level_Meter_Schematic.svg";
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("✓ SVG exported");
+      } catch (err) {
+        showToast("SVG export failed");
+      }
+    }
+
+    function exportPNG() {
+      try {
+        showToast("Rendering 2× PNG...");
+        const blob = new Blob([buildStandaloneSVGString()], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          const scale = 2.0; // Crisp 4800 x 3000 PNG for README
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(FULL_VB.w * scale);
+          canvas.height = Math.round(FULL_VB.h * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.scale(scale, scale);
+          ctx.drawImage(img, 0, 0, FULL_VB.w, FULL_VB.h);
+          URL.revokeObjectURL(url);
+
+          const a = document.createElement("a");
+          a.href = canvas.toDataURL("image/png");
+          a.download = "schematic_preview.png";
+          a.click();
+          showToast("✓ schematic_preview.png downloaded");
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          showToast("PNG export failed");
+        };
+        img.src = url;
+      } catch (err) {
+        showToast("PNG export failed");
+      }
+    }
+
+    applyViewBox();
+    runSim("off");
+  </script>
+</body>
+</html>

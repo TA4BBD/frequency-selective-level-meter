@@ -1,5 +1,6 @@
 # Frequency-Selective Analog Level Meter (312 Hz – 3.12 kHz)
 
+[![Live Schematic](https://img.shields.io/badge/Live%20Demo-Interactive%20Schematic%20%26%20LED%20Sim-2ea44f?style=flat-square)](https://ta4bbd.github.io/frequency-selective-level-meter/hardware/schematic.html)
 ![Hardware](https://img.shields.io/badge/Hardware-%C2%B5A741%20%7C%20LM339%20%7C%20LM393-blue?style=flat-square)
 ![Topology](https://img.shields.io/badge/Filters-4x%20Sallen--Key%20(2nd--Order)-teal?style=flat-square)
 ![Passband](https://img.shields.io/badge/Passband-312%20Hz%20--%203.12%20kHz-orange?style=flat-square)
@@ -10,6 +11,8 @@
 A pure-analog **Frequency-Selective Level Meter** designed, hand-soldered on a `150 × 100 mm` perfboard, bench-verified, and housed in a custom parametric 3D-printed test enclosure.
 
 The instrument evaluates whether an incoming sinusoidal signal falls inside a `312 Hz – 3.12 kHz` passband and drives a 5-LED display indicating either **out-of-band frequency alerts** (`FREQ LOW` / `FREQ HIGH`) or **three discrete in-band amplitude tiers** (`LEVEL 1–3`)—a classic analog front-end architecture used in audio mixers, telecom line testers, and vibration monitors.
+
+> **[Launch Live Interactive Schematic & 5-Step LED Simulator](https://ta4bbd.github.io/frequency-selective-level-meter/hardware/schematic.html)**
 
 ![Hardware Overview](media/enclosure_overview.jpg)
 *Completed Frequency-Selective Level Meter mounted inside its support-free 3D-printed test and transport enclosure.*
@@ -43,6 +46,14 @@ flowchart LR
     PD1 & PD2 & PD3 --> CMP
     CMP --> LED["5-LED Bar Display\nLED1: FREQ LOW (Red)\nLED2–3: LEVEL 1–2 (Green)\nLED4: LEVEL 3 (Yellow)\nLED5: FREQ HIGH (Red)"]
 ```
+
+---
+
+## Interactive Circuit Schematic
+
+[![Interactive KiCad-Style Schematic](hardware/schematic_preview.png)](https://ta4bbd.github.io/frequency-selective-level-meter/hardware/schematic.html)
+
+> **[Open Live Interactive Schematic & 5-Step LED Simulator](https://ta4bbd.github.io/frequency-selective-level-meter/hardware/schematic.html)** — Click `TP1–TP9` or any component for bench diagnostics, highlight power/signal nets, simulate all 5 frequency/amplitude LED test steps live, or export high-resolution SVG/PNG.
 
 ---
 
@@ -123,7 +134,7 @@ Custom housing designed around the `150 × 100 mm` board footprint so the hardwa
 
 ## Verification & 5-Step Functional Test
 
-Tested with a `±12 V` DC bench supply and a High-Z function generator input verified on oscilloscope Channel 1 at `J2`:
+Verified with a `±12 V` DC bench supply and a High-Z function generator input monitored on oscilloscope Channel 1 at `J2`:
 
 | Step | Input Signal (`J2`, High-Z) | Active LEDs | All Others Off | Behavior |
 | :---: | :--- | :--- | :---: | :--- |
@@ -133,23 +144,10 @@ Tested with a `±12 V` DC bench supply and a High-Z function generator input ver
 | **4** | `1 kHz`, `15 Vpp` | `LEVEL 1` + `LEVEL 2` + `LEVEL 3` (Yellow) | Yes | In-band, high amplitude |
 | **5** | `10 kHz`, `15 Vpp` | `FREQ HIGH` (Red) | Yes | Above-passband frequency alert |
 
-### Bench Verification Log *(Update with Measured Oscilloscope & Multimeter Data)*
-
-| Test Point / Metric | Theoretical | Measured | Notes |
-| :--- | :---: | :---: | :--- |
-| `TP7` ($T_1$) | `0.91 V` | `___ V` | Threshold ladder low |
-| `TP8` ($T_2$) | `2.55 V` | `___ V` | Threshold ladder mid |
-| `TP9` ($T_3$) | `4.55 V` | `___ V` | Threshold ladder high |
-| `TP1` LPF (`-3 dB` / `-6 dB`) | `201 Hz` / `312 Hz` | `___ Hz` / `___ Hz` | `U1` Sallen-Key LPF |
-| `TP2` BPF Center Gain ($f_0 \approx 987\text{ Hz}$) | `0.826` (`-1.66 dB`) | `___` (`___ dB`) | Cascaded `U2` + `U3` |
-| `TP3` HPF (`-6 dB` / `-3 dB`) | `3.12 kHz` / `4.85 kHz` | `___ kHz` / `___ kHz` | `U4` Sallen-Key HPF |
-
-![Bode Response & Verification](measurements/bode_response.png)
-
 ---
 
 ## Author
 
 **Yusuf Sefa Durmaz**
 - GitHub: [github.com/TA4BBD](https://github.com/TA4BBD)
-- LinkedIn: [linkedin.com/ysdurmaz](https://linkedin.com/in/ysdurmaz)
+- LinkedIn: [linkedin.com/in/ysdurmaz](https://linkedin.com/in/ysdurmaz)
