@@ -152,4 +152,4 @@ Tested with a `±12 V` DC bench supply and a High-Z function generator input ver
 
 **Yusuf Sefa Durmaz**
 - GitHub: [github.com/TA4BBD](https://github.com/TA4BBD)
-- LinkedIn: `https://linkedin.com/in/<your-profile>`
+- LinkedIn: `https://linkedin.com/in/ysdurmaz`
